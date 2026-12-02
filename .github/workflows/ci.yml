@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # Same Postgres as docker-compose.yml, on the default port (5432).
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: starter
+          POSTGRES_PASSWORD: starter
+          POSTGRES_DB: starter
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U starter -d starter"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      BACKEND_DATABASE_URL: postgresql://starter:starter@localhost:5432/starter
+      BACKEND_ENVIRONMENT: development
+      BACKEND_JWT_SECRET: ci-secret-do-not-use-in-production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Non-interactive: only applies the migrations that are already committed.
+      - run: npx drizzle-kit migrate
+
+      - run: npm run lint
+
+      - run: npm run format:check
+
+      - run: npm run typecheck
+
+      # No `wrangler deploy --dry-run`: it would need Cloudflare credentials, which this workflow does not have.
+      - run: npx vite build
+
+      - run: npm test

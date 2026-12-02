@@ -1,0 +1,46 @@
+# Local Postgres for dev and e2e tests; only used in plain Node (`npm run dev`, `npm test`). Production and `wrangler dev`
+# use Neon (`src/server/db/drizzle.ts`). Port 54329 on purpose, to avoid colliding with other local projects.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true
+    environment:
+      BACKEND_DATABASE_URL: postgresql://starter:starter@postgres:5432/starter
+      BACKEND_ENVIRONMENT: ${BACKEND_ENVIRONMENT:-development}
+      BACKEND_JWT_SECRET: ${BACKEND_JWT_SECRET:-change-me-in-production}
+      BACKEND_RESEND_API_KEY: ${BACKEND_RESEND_API_KEY:-dummy-dev-does-not-call-resend}
+      DOCKER_DEV: 'true'
+      # `tsx watch` (dev:server) also needs polling for the Windows bind mount -- same default env as chokidar.
+      CHOKIDAR_USEPOLLING: 'true'
+      GLOBAL_BASE_URL: ${GLOBAL_BASE_URL:-http://localhost:5173}
+    ports:
+      - '5173:5173'
+    volumes:
+      - .:/app
+      - starter_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: starter
+      POSTGRES_PASSWORD: starter
+      POSTGRES_DB: starter
+    ports:
+      - '54329:5432'
+    volumes:
+      - starter_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U starter -d starter']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  starter_node_modules:
+  starter_postgres_data:

@@ -1,0 +1,7 @@
+/** Initials (first + last name), for the avatar fallback. */
+export function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return (
+    (parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '')
+  ).toUpperCase();
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name: changing it after the first deploy creates a new Worker, separate from the one that is live.
+  "name": "multitenant-template",
+
+  "main": "./src/server.tsx",
+
+  "compatibility_date": "2025-11-01",
+
+  // Required by @neondatabase/serverless (WebSocket/Buffer) and by the RequestContext's AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The React build as assets; with no matching file it becomes index.html (SPA) straight from Cloudflare,
+  // without invoking the Worker. `run_worker_first` guarantees `/api/*` always reaches Hono, even if
+  // an asset with that name happens to exist.
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  // Without this flag Wrangler deletes, on every deploy, the text variables created in the dashboard (secrets are never deleted).
+  "keep_vars": true,
+
+  "observability": {
+    "enabled": true,
+  },
+
+  // Tenant domain wildcard (runbook: docs/07-cloudflare-subdomains.md), including the Sys Admin host: what each host may do
+  // is decided by `tenantMiddleware`/`sysAdminHostMiddleware`. Replace `example.com` with your domain
+  // and uncomment when DNS is ready.
+  //
+  // "routes": [{ "pattern": "*.example.com/*", "zone_name": "example.com" }],
+
+  // The `BACKEND_*` variables are not kept here: in dev Wrangler reads them from `.env`; in production they come from the dashboard (use "Secret" for `BACKEND_DATABASE_URL`).
+}

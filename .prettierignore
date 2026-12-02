@@ -1,0 +1,9 @@
+dist
+.wrangler
+.vite
+node_modules
+coverage
+drizzle
+worker-configuration.d.ts
+package-lock.json
+*.md
